@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather App</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex; align-items: center; justify-content: center;
+      color: #fff;
+    }
+    .container { text-align: center; width: 380px; }
+    h1 { font-size: 1.8rem; margin-bottom: 1.2rem; }
+    .search {
+      display: flex; gap: 8px; margin-bottom: 1.5rem;
+    }
+    .search input {
+      flex: 1; padding: 10px 14px; border: none; border-radius: 8px;
+      font-size: 1rem; outline: none;
+    }
+    .search button {
+      padding: 10px 18px; border: none; border-radius: 8px;
+      background: #fff3; color: #fff; font-size: 1rem; cursor: pointer;
+      transition: background .2s;
+    }
+    .search button:hover { background: #fff5; }
+    .card {
+      background: #fff2; backdrop-filter: blur(10px);
+      border-radius: 16px; padding: 2rem; display: none;
+    }
+    .card.visible { display: block; }
+    .icon { font-size: 4rem; margin: .5rem 0; }
+    .temp { font-size: 3rem; font-weight: 700; }
+    .desc { font-size: 1.1rem; text-transform: capitalize; margin: .3rem 0 1rem; }
+    .details { display: flex; justify-content: space-around; font-size: .95rem; }
+    .error { background: #e745; padding: 12px; border-radius: 8px; display: none; }
+    .error.visible { display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Weather App</h1>
+    <div class="search">
+      <input id="city" type="text" placeholder="Enter city name..." />
+      <button onclick="fetchWeather()">Search</button>
+    </div>
+    <div class="error" id="error">City not found. Please try again.</div>
+    <div class="card" id="card">
+      <div class="icon" id="icon"></div>
+      <div class="temp" id="temp"></div>
+      <div class="desc" id="desc"></div>
+      <h2 id="name"></h2>
+      <div class="details">
+        <div><strong>Humidity</strong><br><span id="humidity"></span></div>
+        <div><strong>Wind</strong><br><span id="wind"></span></div>
+        <div><strong>Feels like</strong><br><span id="feels"></span></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const API_KEY = ''; // Add your OpenWeatherMap API key here
+    const input = document.getElementById('city');
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') fetchWeather(); });
+
+    const icons = {
+      Clear: '☀️', Clouds: '☁️', Rain: '🌧️', Drizzle: '🌦️',
+      Thunderstorm: '⛈️', Snow: '❄️', Mist: '🌫️', Haze: '🌫️', Fog: '🌫️',
+    };
+
+    async function fetchWeather() {
+      const city = input.value.trim();
+      if (!city) return;
+      const card = document.getElementById('card');
+      const error = document.getElementById('error');
+      card.classList.remove('visible');
+      error.classList.remove('visible');
+
+      // If no API key, show demo data
+      if (!API_KEY) {
+        showDemo(city);
+        return;
+      }
+
+      try {
+        const res = await fetch(
+          `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`
+        );
+        if (!res.ok) throw new Error('not found');
+        const d = await res.json();
+        render(d.name, d.main.temp, d.weather[0].main, d.weather[0].description,
+               d.main.humidity, d.wind.speed, d.main.feels_like);
+      } catch {
+        error.classList.add('visible');
+      }
+    }
+
+    function showDemo(city) {
+      const temps = { london: 12, paris: 14, tokyo: 18, 'new york': 8, sydney: 24 };
+      const key = city.toLowerCase();
+      const temp = temps[key] ?? Math.round(Math.random() * 30 + 2);
+      const conditions = ['Clear', 'Clouds', 'Rain', 'Drizzle'];
+      const cond = conditions[Math.floor(Math.random() * conditions.length)];
+      render(city, temp, cond, cond.toLowerCase(),
+             Math.round(40 + Math.random() * 40),
+             Math.round(3 + Math.random() * 15),
+             temp - 2);
+    }
+
+    function render(name, temp, main, desc, humidity, wind, feels) {
+      document.getElementById('name').textContent = name;
+      document.getElementById('temp').textContent = `${Math.round(temp)}°C`;
+      document.getElementById('icon').textContent = icons[main] || '🌡️';
+      document.getElementById('desc').textContent = desc;
+      document.getElementById('humidity').textContent = `${humidity}%`;
+      document.getElementById('wind').textContent = `${wind} m/s`;
+      document.getElementById('feels').textContent = `${Math.round(feels)}°C`;
+      document.getElementById('card').classList.add('visible');
+    }
+  </script>
+</body>
+</html>
